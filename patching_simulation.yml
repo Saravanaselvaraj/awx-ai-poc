@@ -1,0 +1,42 @@
+---
+- name: Create simulated inventory
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Add test servers
+      ansible.builtin.add_host:
+        name: "{{ item }}"
+        groups: patching_servers
+        ansible_connection: local
+      loop:
+        - server01
+        - server02
+        - server03
+        - server04
+        - server05
+
+- name: Simulate OS patching
+  hosts: patching_servers
+  gather_facts: false
+
+  vars:
+    patch_errors:
+      server02: "Repository unavailable: HTTP 503"
+      server03: "Unable to acquire package manager lock"
+      server04: "Insufficient disk space in /var"
+      server05: "Package dependency conflict"
+
+  tasks:
+    - name: Start OS patching
+      ansible.builtin.debug:
+        msg: "Starting patching on {{ inventory_hostname }}"
+
+    - name: Simulate patching failures
+      ansible.builtin.fail:
+        msg: "{{ patch_errors[inventory_hostname] }}"
+      when: inventory_hostname in patch_errors
+
+    - name: Patching completed successfully
+      ansible.builtin.debug:
+        msg: "Patching successful on {{ inventory_hostname }}"
